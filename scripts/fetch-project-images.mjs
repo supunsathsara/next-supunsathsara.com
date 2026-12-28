@@ -345,7 +345,6 @@ async function main() {
        can be refreshed — this keeps rebuilds stable under API rate limits. */
     const hasUsablePrevious =
       typeof previous === "string" &&
-      previous !== null &&
       (await readFile(path.join(OUT_DIR, path.basename(previous)))
         .then(() => true)
         .catch(() => false));
@@ -417,4 +416,7 @@ async function main() {
   process.exit(0);
 }
 
-main();
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
