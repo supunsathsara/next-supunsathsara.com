@@ -1,33 +1,51 @@
-import { Tweet } from "react-tweet";
-import "react-tweet/theme.css";
+import TwitterWidgets from "@/components/embeds/TwitterWidgets";
 
 interface TweetEmbedProps {
   url: string;
 }
 
-const TweetEmbed = ({ url }: TweetEmbedProps) => {
-  const id = url.match(/status\/(\d+)/)?.[1];
-  if (!id) return null;
+interface TweetOEmbed {
+  html?: string;
+}
+
+/**
+ * X's syndication endpoint (used by react-tweet) returns 403, so we use the
+ * official oEmbed API for the initial server-rendered markup and let
+ * widgets.js enhance it into the full embed in the browser.
+ */
+async function getTweetOEmbedHtml(url: string): Promise<string | null> {
+  try {
+    const endpoint = new URL("https://publish.twitter.com/oembed");
+    endpoint.searchParams.set("url", url);
+    endpoint.searchParams.set("omit_script", "true");
+    endpoint.searchParams.set("dnt", "true");
+    endpoint.searchParams.set("theme", "dark");
+
+    const response = await fetch(endpoint, { next: { revalidate: 86400 } });
+    if (!response.ok) return null;
+
+    const data = (await response.json()) as TweetOEmbed;
+    return data.html ?? null;
+  } catch {
+    return null;
+  }
+}
+
+const TweetEmbed = async ({ url }: TweetEmbedProps) => {
+  const html = await getTweetOEmbedHtml(url);
 
   return (
-    <div
-      className="dark mx-auto w-full max-w-xl"
-      data-theme="dark"
-      style={{ "--tweet-container-background": "#181818" } as React.CSSProperties}
-    >
-      <Tweet
-        id={id}
-        fallback={
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block rounded-xl border border-[#33353F] bg-[#181818] px-6 py-5 text-center text-sm text-[#ADB7BE] transition-colors hover:border-primary-500/40 hover:text-white"
-          >
+    <div className="tweet-embed mx-auto w-full max-w-xl">
+      {html ? (
+        <div dangerouslySetInnerHTML={{ __html: html }} />
+      ) : (
+        <blockquote className="twitter-tweet" data-theme="dark" data-dnt="true">
+          <a href={url} target="_blank" rel="noopener noreferrer">
             View this post on X
           </a>
-        }
-      />
+        </blockquote>
+      )}
+      <TwitterWidgets />
     </div>
   );
 };

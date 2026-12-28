@@ -70,4 +70,20 @@ body {
     rgb(var(--background-start-rgb));
 }
 
+/* Fallback styling for X embeds before widgets.js hydrates them. */
+.tweet-embed .twitter-tweet {
+  margin: 0 auto;
+  border: 1px solid #33353f;
+  border-radius: 0.75rem;
+  background: #181818;
+  padding: 1.25rem 1.5rem;
+  color: #e5e7eb;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.tweet-embed .twitter-tweet a {
+  color: #c084fc;
+}
+
 
